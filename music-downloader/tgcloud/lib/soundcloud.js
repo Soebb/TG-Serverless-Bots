@@ -1,5 +1,15 @@
 import { fetch } from 'sdk';
+import { downloadHls } from './hls.js';
 export async function soundcloudTrack(url) {
+  const input=new URL(url);
+  if(input.protocol!=='https:' || !['on.soundcloud.com','soundcloud.com','www.soundcloud.com'].includes(input.hostname)) throw new Error('Invalid SoundCloud URL');
+  if(input.hostname==='on.soundcloud.com') {
+    const redirect=await fetch(input.toString());
+    if(!redirect.ok) throw new Error('Short link HTTP '+redirect.status);
+    const resolved=new URL(redirect.url);
+    if(resolved.protocol!=='https:' || !['soundcloud.com','www.soundcloud.com'].includes(resolved.hostname)) throw new Error('Unexpected short link destination');
+    url=resolved.toString();
+  }
   const page=await fetch('https://soundcloud.com/');
   if(!page.ok) throw new Error('SoundCloud page unavailable');
   const html=await page.text();
@@ -16,17 +26,25 @@ export async function soundcloudTrack(url) {
   if(!r.ok) throw new Error('Resolve HTTP '+r.status);
   const t=await r.json();
   if(t.kind!=='track') throw new Error('Not a track');
-  const s=(t.media?.transcodings||[]).find(x=>x.format?.protocol==='progressive'&&x.format?.mime_type==='audio/mpeg');
-  if(!s) throw new Error('No progressive MP3');
+  const streams=t.media?.transcodings||[];
+  const s=streams.find(x=>x.format?.protocol==='progressive'&&x.format?.mime_type==='audio/mpeg') || streams.find(x=>x.format?.protocol==='hls'&&x.format?.mime_type?.startsWith('audio/mp4')) || streams.find(x=>x.format?.protocol==='hls');
+  if(!s) {
+    const formats=streams.map(x=>`${x.format?.protocol||'unknown'}:${x.format?.mime_type||'unknown'}`);
+    throw new Error('No supported stream; available formats: '+(formats.join(', ')||'none'));
+  }
   const u=new URL(s.url);
   if(u.protocol!=='https:'||u.hostname!=='api-v2.soundcloud.com') throw new Error('Unexpected endpoint');
   u.searchParams.set('client_id',id);
   const sr=await fetch(u.toString()); if(!sr.ok) throw new Error('Stream HTTP '+sr.status);
   const m=new URL((await sr.json()).url);
-  if(m.protocol!=='https:'||!m.hostname.endsWith('.sndcdn.com')) throw new Error('Unexpected media host');
+  if(m.protocol!=='https:'||!['sndcdn.com','soundcloud.cloud'].some(domain=>m.hostname===domain||m.hostname.endsWith('.'+domain))) throw new Error('Unexpected media host: '+m.hostname);
+  if(s.format?.protocol==='hls') {
+    const bytes=await downloadHls(m.toString());
+    return {bytes,format:'m4a',title:String(t.title||'Track'),artist:String(t.user?.username||'Unknown'),artwork:t.artwork_url};
+  }
   const a=await fetch(m.toString()); if(!a.ok) throw new Error('Audio HTTP '+a.status);
   let n=0; const parts=[];
   for await(const p of a.body){n+=p.length;if(n>30*1024*1024)throw new Error('Audio too large');parts.push(p);}
   const bytes=new Uint8Array(n);let i=0;for(const p of parts){bytes.set(p,i);i+=p.length;}
-  return {bytes,title:String(t.title||'Track'),artist:String(t.user?.username||'Unknown'),artwork:t.artwork_url};
+  return {bytes,format:'mp3',title:String(t.title||'Track'),artist:String(t.user?.username||'Unknown'),artwork:t.artwork_url};
 }

@@ -12,7 +12,7 @@ export default async function(message){
  if(/^https:\/\/(?:www\.|on\.)?soundcloud\.com\//i.test(input)){
   try{
    const t=await soundcloudTrack(input);let artwork,mime;
-   if(t.artwork){try{
+   if(t.format!=='m4a'&&t.artwork){try{
     const u=new URL(t.artwork);
     if(u.protocol==='https:'&&u.hostname.endsWith('.sndcdn.com')){
      const r=await fetch(u.toString());mime=r.headers.get('content-type')?.split(';')[0];
@@ -22,8 +22,9 @@ export default async function(message){
      }
     }
    }catch{artwork=undefined;}}
-   const bytes=editMp3(t.bytes,{title:t.title,artist:t.artist,artwork,mime});
-   await api.sendAudio({chat_id,audio:new InputFile(bytes,'track.mp3',{type:'audio/mpeg'}),title:t.title.slice(0,64),performer:t.artist.slice(0,64)});
+   const m4a=t.format==='m4a';
+   const bytes=m4a?t.bytes:editMp3(t.bytes,{title:t.title,artist:t.artist,artwork,mime});
+   await api.sendAudio({chat_id,audio:new InputFile(bytes,m4a?'track.m4a':'track.mp3',{type:m4a?'audio/mp4':'audio/mpeg'}),title:t.title.slice(0,64),performer:t.artist.slice(0,64)});
   }catch(e){await api.sendMessage({chat_id,text:'SoundCloud test failed: '+String(e.message||e).slice(0,300)});}
   return;
  }
