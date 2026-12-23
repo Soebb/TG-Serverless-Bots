@@ -1,12 +1,16 @@
 # Music Downloader Bot — Telegram Serverless
 
-This is a work in progress, not a working downloader. The previous Vercel/Node implementation was removed because it is incompatible with Telegram Serverless.
+Prototype only. This bot runs in Telegram's own Serverless (tgcloud), not Vercel. No Node.js, npm runtime, FFmpeg or yt-dlp is required or used.
 
-The runtime supports only SDK and local modules, not npm dependencies or Node APIs. AudioJS is the preferred candidate for investigation because its codecs use JS/WASM, but WebAssembly availability, bundle size, and codec initialization in Telegram's V8 sandbox are not yet verified. Mediabunny's MP3 encoder requires WASM and a worker, and its server extension uses native dependencies. Neither has been verified to work here.
+## Current functionality
+- Send a YouTube or SoundCloud URL to test public oEmbed metadata access from the Telegram runtime. This does not download audio.
+- /probe reports runtime globals; it does not verify codecs.
+- ID3 helper is present but is not yet connected to a download pipeline.
 
-The SDK HTTP response limit is 30 MB. YouTube and SoundCloud extraction must also be implemented and tested with SDK fetch, not Node libraries.
+## Library compatibility
+The Telegram runtime permits only the SDK and local JavaScript modules. youtubei.js and @snwfdhmp/soundcloud-downloader are not installed or used. They cannot be imported as npm packages at runtime. A compatible port or independent implementation would need investigation. oEmbed provides metadata only, not a playable audio stream.
 
-## Current prototype
-Deploy the tgcloud folder using Telegram's tgcloud CLI. /start explains the current status; /probe reports available runtime primitives. No conversion or downloads are implemented yet. Do not treat this as a completed bot.
+Audio download, MP3 conversion and artwork tagging remain unimplemented. SDK HTTP responses are capped at 30 MB. No claim of working audio extraction or codec support is made.
 
-Enable Serverless in BotFather, then use `npx @tgcloud/cli login` and `npx @tgcloud/cli push` from this directory. Keep the CLI access token private. See https://core.telegram.org/bots/serverless/ .
+## Deploy
+Enable Serverless in BotFather. From this directory use the Telegram tgcloud CLI to log in and push the tgcloud folder. Keep the CLI access token private. See https://core.telegram.org/bots/serverless/ .
