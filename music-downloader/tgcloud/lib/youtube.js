@@ -1,6 +1,6 @@
 import { fetch } from 'sdk';
 
-const MAX_AUDIO = 30 * 1024 * 1024;
+const MAX_AUDIO = 30 * 1000 * 1000;
 const VIDEO_ID = /^[a-zA-Z0-9_-]{11}$/;
 
 export function youtubeVideoId(input) {
@@ -54,7 +54,7 @@ function audioFormats(player) {
 
 async function collect(res) {
   const declared = Number(res.headers.get('content-length') || 0);
-  if (declared > MAX_AUDIO) throw new Error('Audio exceeds Telegram Serverless 30 MiB response limit');
+  if (declared > MAX_AUDIO) throw new Error('Audio exceeds Telegram Serverless 30 MB response limit');
   let size = 0;
   const chunks = [];
   for await (const chunk of res.body) {
