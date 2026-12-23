@@ -1,0 +1,62 @@
+# Standalone AudioJS → MP3 converter
+
+This is an isolated conversion module for the music downloader. It is intentionally **not imported by the SoundCloud or YouTube handlers yet**.
+
+It uses the official AudioJS decoder and encoder packages:
+
+- `@audio/decode@4.4.0` — format detection and decoding to Float32 PCM.
+- `@audio/encode@1.13.0` — MP3 encoding using the AudioJS MP3 encoder (WASM/LAME).
+
+No FFmpeg, external conversion service, or native Node addon is used.
+
+## Supported input families
+
+The pinned AudioJS decoder package documents decoding for MP3, WAV, FLAC, Ogg Vorbis, Opus, M4A/AAC/ALAC, MP4/MOV audio tracks, WebM/MKV audio tracks, AIFF, CAF, QOA, AMR, GSM, WMA, APE, WavPack, TTA, Musepack and DSD formats. Actual success depends on the codec, container variant, and the WASM/runtime features available in the target environment.
+
+## API
+
+```js
+import { convertToMp3 } from './src/index.js';
+
+const result = await convertToMp3(inputBytes, {
+  bitrate: 192,
+  sampleRate: 44100,
+  channels: 2,
+  maxInputBytes: 30_000_000,
+  maxOutputBytes: 30_000_000,
+  maxDurationSeconds: 1200,
+  meta: { title: 'Track title', artist: 'Artist name' }
+});
+
+// result.bytes is a Uint8Array containing MP3 data.
+```
+
+The converter validates input size, decoded duration, output size and MPEG frame presence. Multi-channel input is folded down to mono or stereo; the encoder receives PCM and performs the MP3 encoding. The output object includes MIME type, extension, sample rate, channels, duration and bitrate.
+
+## Build for Telegram Serverless
+
+The Telegram runtime does not resolve npm package names. Install and bundle dependencies during a build step, then deploy the generated local ESM module:
+
+```sh
+cd music-downloader/audio-converter
+npm ci
+npm test
+npm run build
+```
+
+The build writes a self-contained bundle to:
+
+`music-downloader/tgcloud/lib/audiojs/converter.js`
+
+That bundle is deliberately separate from `handlers/message.js`. It can later be imported by a dedicated conversion adapter after the official Telegram Serverless runtime has been verified to support WebAssembly compilation and the bundle's required JS features.
+
+## Runtime caveat
+
+A successful Node.js test does not prove that Telegram Serverless supports this bundle. The official runtime must be tested for `WebAssembly.compile`, required typed-array features, available memory, execution time, and Telegram's response/upload size limits. Audio decoding creates PCM buffers that are much larger than compressed audio; the input and duration guards are therefore important. The current module decodes whole files and is not a low-memory streaming transcoder.
+
+## Licensing
+
+AudioJS is modular and the licenses of individual codec packages differ. The umbrella decoder includes packages with GPL- and LGPL-covered codecs; the MP3 encoder contains LAME under LGPL-2.0-or-later. Review the upstream package and codec licenses before redistributing a bundled build. Upstream projects:
+
+- https://github.com/audiojs/decode
+- https://github.com/audiojs/encode

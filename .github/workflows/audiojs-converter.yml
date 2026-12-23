@@ -1,0 +1,37 @@
+name: AudioJS Converter
+
+on:
+  push:
+    paths:
+      - "music-downloader/audio-converter/**"
+      - ".github/workflows/audiojs-converter.yml"
+  pull_request:
+    paths:
+      - "music-downloader/audio-converter/**"
+      - ".github/workflows/audiojs-converter.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: music-downloader/audio-converter
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: music-downloader/audio-converter/package.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run converter tests
+        run: npm test
+      - name: Build standalone ESM bundle
+        run: npm run build
