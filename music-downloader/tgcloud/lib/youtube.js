@@ -1,3 +1,4 @@
+import { downloadHls } from './hls.js';
 import { fetch } from 'sdk';
 
 const MAX_AUDIO = 30 * 1000 * 1000;
@@ -77,7 +78,7 @@ export async function youtubeTrack(input) {
   if (!apiKey) throw new Error('Could not find YouTube InnerTube API key');
   const webVersion = readConfig(html, 'INNERTUBE_CLIENT_VERSION');
 
-  let player, lastError;
+  let player, hlsPlayer, lastError;
   for (const client of ['ANDROID', 'WEB']) {
     try {
       const candidate = await playerRequest(id, apiKey, client, webVersion);
@@ -85,10 +86,12 @@ export async function youtubeTrack(input) {
         player = candidate;
         break;
       }
+      if (candidate.playabilityStatus?.status === 'OK' && candidate.streamingData?.hlsManifestUrl && !hlsPlayer) hlsPlayer = candidate;
       lastError = candidate.playabilityStatus?.reason || candidate.playabilityStatus?.status || 'No direct audio formats';
     } catch (e) { lastError = String(e.message || e); }
   }
-  if (!player) throw new Error('YouTube did not provide a directly downloadable AAC stream. ' + String(lastError || '').slice(0,180));
+  player = player || hlsPlayer;
+  if (!player) throw new Error('YouTube did not provide a supported AAC or HLS stream. ' + String(lastError || '').slice(0,180));
 
   const title = String(player.videoDetails?.title || 'YouTube audio');
   const artist = String(player.videoDetails?.author || 'Unknown');
@@ -111,5 +114,12 @@ export async function youtubeTrack(input) {
       return { id, bytes, title, artist, format: 'm4a' };
     } catch (e) { streamError = e; }
   }
-  throw new Error('Unable to download a supported YouTube AAC stream: ' + String(streamError?.message || 'unknown error').slice(0,180));
+  const manifest = player.streamingData?.hlsManifestUrl || hlsPlayer?.streamingData?.hlsManifestUrl;
+  if (manifest) {
+    try {
+      const bytes = await downloadHls(manifest, ['googlevideo.com']);
+      return { id, bytes, title, artist, format: 'm4a' };
+    } catch (e) { streamError = e; }
+  }
+  throw new Error('Unable to download a supported YouTube AAC or HLS stream: ' + String(streamError?.message || 'unknown error').slice(0,180));
 }
