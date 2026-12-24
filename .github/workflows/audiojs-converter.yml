@@ -35,6 +35,11 @@ jobs:
         run: npm test
       - name: Build standalone ESM bundle
         run: npm run build
+      - name: Commit standalone bundle into tgcloud
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Add generated AudioJS converter bundle"
+          file_pattern: "music-downloader/tgcloud/lib/audiojs/converter.js music-downloader/tgcloud/lib/audiojs/BUILD-INFO.txt"
       - name: Package release files
         run: |
           zip -j audiojs-converter-v0.1.0.zip \
