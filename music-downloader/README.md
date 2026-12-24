@@ -7,7 +7,7 @@ A standalone music downloader for Telegram's own Serverless runtime. It uses onl
 - Accepts standard YouTube, youtu.be, Shorts, embed, live, and YouTube Music video links.
 - Uses YouTube's InnerTube player endpoint (the same underlying API family used by `youtubei.js`) to retrieve video details and direct audio formats.
 - Tries Android and Web client contexts and selects the highest-bitrate direct AAC/MP4 audio stream.
-- Sends the result as M4A with Telegram title, performer, and an optional small YouTube thumbnail.
+- Converts the AAC/M4A stream to MP3 using the bundled AudioJS converter, then sends it with title, performer, ID3 tags and an optional thumbnail.
 - Direct URL formats only are supported. Streams that require signature deciphering/SABR, age/login verification, or other unsupported player flows are rejected with a diagnostic.
 - The response is limited to 30 MiB by Telegram Serverless, so longer or higher-bitrate audio may be rejected.
 
@@ -20,11 +20,11 @@ A standalone music downloader for Telegram's own Serverless runtime. It uses onl
 - Prefers progressive MP3; if unavailable, selects HLS and downloads an fMP4 init segment plus media segments.
 - Accepts HTTPS media URLs on SoundCloud's `sndcdn.com` and `soundcloud.cloud` domains.
 - MP3 output receives ID3 title, artist and optional JPEG/PNG artwork.
-- HLS AAC is sent as M4A with Telegram title/performer fields; ID3 artwork is not embedded in M4A.
+- HLS AAC is converted to MP3 with AudioJS before sending. Native MP3 streams are not re-encoded.
 
 ## Runtime limitations
 
-Telegram Serverless has no npm packages, filesystem, or network access except through the SDK's `fetch`. SDK responses are capped at 30 MB. The bot does not convert arbitrary formats to MP3. `/probe` reports runtime globals; it does not verify codecs. Emulator tests do not prove compatibility with the official Telegram Serverless runtime.
+Telegram Serverless has no npm packages, filesystem, or network access except through the SDK's `fetch`. SDK responses are capped at 30 MB. Non-MP3 audio is converted in memory using the bundled AudioJS converter (192 kbps, 44.1 kHz, stereo). Conversion is limited to 30 MB input/output and 20 minutes of decoded audio; runtime memory and execution limits may be lower. Conversion failures are reported rather than sending an M4A file. The converter does not require FFmpeg or npm at runtime. `/probe` reports runtime globals; it does not verify codecs. Emulator tests do not prove compatibility with the official Telegram Serverless runtime.
 
 Use only content you have permission to download.
 
