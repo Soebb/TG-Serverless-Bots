@@ -1,7 +1,7 @@
 import { api, InputFile, fetch } from 'sdk';
 import { soundcloudTrack } from '../lib/soundcloud.js';
 import { youtubeTrack } from '../lib/youtube.js';
-import { editMp3 } from '../lib/id3.js';
+import { prepareMp3 } from '../lib/prepare-mp3.js';
 import { convertToMp3 } from '../lib/audiojs/converter.js';
 import { inspectSource } from '../lib/source-probe.js';
 
@@ -53,6 +53,38 @@ export default async function(message) {
       const bytes = editMp3(mp3, {
         title: track.title, artist: track.artist, artwork: cover?.bytes, mime: cover?.mime
       });
+      await api.sendAudio({
+        chat_id,
+        audio: new InputFile(bytes, 'track.mp3', { type: 'audio/mpeg' }),
+        title: track.title.slice(0,64), performer: track.artist.slice(0,64)
+      });
+    } catch (e) {
+      await api.sendMessage({ chat_id, text: 'SoundCloud download failed: ' + String(e.message || e).slice(0,300) });
+    }
+    return;
+  }
+
+  if (/^https:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\//i.test(input)) {
+    try {
+      const track = await youtubeTrack(input);
+      const cover = await downloadArtwork('https://i.ytimg.com/vi/' + track.id + '/hqdefault.jpg', ['i.ytimg.com'], 200 * 1024);
+      const bytes = editMp3(await asMp3(track), { title: track.title, artist: track.artist, artwork: cover?.bytes, mime: cover?.mime });
+      const params = {
+        chat_id,
+        audio: new InputFile(bytes, 'track.mp3', { type: 'audio/mpeg' }),
+        title: track.title.slice(0,64), performer: track.artist.slice(0,64)
+      };
+      if (cover?.mime === 'image/jpeg') params.thumbnail = new InputFile(cover.bytes, 'cover.jpg', { type: 'image/jpeg' });
+      await api.sendAudio(params);
+    } catch (e) {
+      await api.sendMessage({ chat_id, text: 'YouTube download failed: ' + String(e.message || e).slice(0,300) });
+    }
+    return;
+  }
+
+  const source = await inspectSource(input);
+  await api.sendMessage({ chat_id, text: source || 'Send a public YouTube or SoundCloud track URL. /probe checks runtime capabilities.' });
+}      const bytes = await prepareMp3(track, cover);
       await api.sendAudio({
         chat_id,
         audio: new InputFile(bytes, 'track.mp3', { type: 'audio/mpeg' }),
