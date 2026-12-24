@@ -12,10 +12,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  test-and-build:
+  test-build-release:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,3 +35,23 @@ jobs:
         run: npm test
       - name: Build standalone ESM bundle
         run: npm run build
+      - name: Package release files
+        run: |
+          zip -j audiojs-converter-v0.1.0.zip \
+            ../tgcloud/lib/audiojs/converter.js \
+            ../tgcloud/lib/audiojs/BUILD-INFO.txt \
+            LICENSES.md README.md
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: audiojs-converter-v0.1.0
+          name: AudioJS Converter v0.1.0
+          target_commitish: main
+          generate_release_notes: true
+          files: |
+            music-downloader/audio-converter/audiojs-converter-v0.1.0.zip
+            music-downloader/tgcloud/lib/audiojs/converter.js
+            music-downloader/tgcloud/lib/audiojs/BUILD-INFO.txt
+            music-downloader/audio-converter/LICENSES.md
+            music-downloader/audio-converter/README.md
