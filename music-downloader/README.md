@@ -7,11 +7,12 @@ A standalone music downloader for Telegram's own Serverless runtime. It uses onl
 - Accepts standard YouTube, youtu.be, Shorts, embed, live, and YouTube Music video links.
 - Uses YouTube's InnerTube player endpoint (the same underlying API family used by `youtubei.js`) to retrieve video details and direct audio formats.
 - Tries Android and Web client contexts and selects the highest-bitrate direct AAC/MP4 audio stream.
+- If direct AAC is unavailable or fails, tries the available HLS manifest automatically using the shared local HLS downloader (HTTPS googlevideo.com hosts only). Only unencrypted, finite fragmented-MP4 playlists with an initialization segment are supported; MPEG-TS, live, encrypted, and unsupported manifests are rejected. No external hls.js dependency is needed.
 - Converts the AAC/M4A stream to MP3 using the bundled AudioJS converter, then sends it with title, performer, ID3 tags and an optional thumbnail.
-- Direct URL formats only are supported. Streams that require signature deciphering/SABR, age/login verification, or other unsupported player flows are rejected with a diagnostic.
+- Direct URLs and the HLS fallback are supported. Streams that require signature deciphering/SABR, age/login verification, or other unsupported player flows may be rejected with a diagnostic.
 - The response is limited to 30 MiB by Telegram Serverless, so longer or higher-bitrate audio may be rejected.
 
-**Important:** The full `youtubei.js` npm package is not imported or vendored. Telegram Serverless only resolves the platform SDK and local project modules, and does not resolve npm packages. `lib/youtube.js` is a small local InnerTube adapter implementing the subset needed for direct AAC audio extraction; it is not the complete youtubei.js library.
+**Important:** The full `youtubei.js` npm package is not imported or vendored. Telegram Serverless only resolves the platform SDK and local project modules, and does not resolve npm packages. `lib/youtube.js` is a small local InnerTube adapter implementing the subset needed for AAC audio extraction and HLS fallback; it is not the complete youtubei.js library.
 
 ## SoundCloud
 
