@@ -50,6 +50,10 @@ The build writes a self-contained bundle to:
 
 That bundle is deliberately separate from `handlers/message.js`. It can later be imported by a dedicated conversion adapter after the official Telegram Serverless runtime has been verified to support WebAssembly compilation and the bundle's required JS features.
 
+## Embedded WASM loading
+
+The build replaces the bundled AudioJS data-URI loader with direct base64 decoding and `WebAssembly.instantiate` of the resulting bytes. This avoids global `fetch` and streaming instantiation for the embedded encoder. The build fails if the expected upstream loader changes. Rebuild the bundle before copying `converter.js` into the emulator. WebAssembly support is still required.
+
 ## Runtime caveat
 
 A successful Node.js test does not prove that Telegram Serverless supports this bundle. The official runtime must be tested for `WebAssembly.compile`, required typed-array features, available memory, execution time, and Telegram's response/upload size limits. Audio decoding creates PCM buffers that are much larger than compressed audio; the input and duration guards are therefore important. The current module decodes whole files and is not a low-memory streaming transcoder.
