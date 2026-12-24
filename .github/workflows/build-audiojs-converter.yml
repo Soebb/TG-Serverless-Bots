@@ -1,0 +1,27 @@
+name: Build AudioJS converter
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: music-downloader/audio-converter/package-lock.json
+      - name: Install and test
+        working-directory: music-downloader/audio-converter
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Publish converter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: audiojs-converter-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          gh release create "$TAG" music-downloader/tgcloud/lib/audiojs/converter.js music-downloader/tgcloud/lib/audiojs/BUILD-INFO.txt --title "$TAG" --notes "Build-time patched AudioJS converter; WebAssembly support required."
