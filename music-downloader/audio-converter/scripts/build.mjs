@@ -13,6 +13,9 @@ await build({
   platform: 'neutral',
   target: ['es2022'],
   conditions: ['browser', 'import', 'default'],
+  // The neutral platform does not enable Node's "main" field by default.
+  // AudioJS's audio-type dependency exposes its entry point through "main".
+  mainFields: ['browser', 'module', 'main'],
   packages: 'bundle',
   legalComments: 'eof',
   sourcemap: false,
