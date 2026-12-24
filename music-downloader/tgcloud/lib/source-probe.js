@@ -12,8 +12,8 @@ export async function inspectSource(input) {
     const res = await fetch(endpoint + '?format=json&url=' + encodeURIComponent(input));
     if (!res.ok) return label + ' metadata unavailable (HTTP ' + res.status + '). The link may be private, unavailable or unsupported.';
     const data = await res.json();
-    return label + ' metadata test succeeded.\nTitle: ' + String(data.title || 'Unknown').slice(0, 300) + '\nAuthor: ' + String(data.author_name || 'Unknown').slice(0, 200) + '\nAudio download and MP3 conversion are not implemented yet.';
+    return label + ' metadata test succeeded.\nTitle: ' + String(data.title || 'Unknown').slice(0, 300) + '\nAuthor: ' + String(data.author_name || 'Unknown').slice(0, 200) + '\nAudio downloads and MP3 conversion are available for supported public track URLs.';
   } catch (e) {
-    return label + ' metadata request failed in Telegram Serverless. Audio download is not implemented yet.';
+    return label + ' metadata request failed in Telegram Serverless.';
   }
 }
