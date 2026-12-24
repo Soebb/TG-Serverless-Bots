@@ -11,12 +11,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: music-downloader/audio-converter/package-lock.json
       - name: Install and test
         working-directory: music-downloader/audio-converter
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm test
           npm run build
       - name: Publish converter
