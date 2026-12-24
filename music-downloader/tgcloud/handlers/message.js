@@ -2,7 +2,19 @@ import { api, InputFile, fetch } from 'sdk';
 import { soundcloudTrack } from '../lib/soundcloud.js';
 import { youtubeTrack } from '../lib/youtube.js';
 import { editMp3 } from '../lib/id3.js';
+import { convertToMp3 } from '../lib/audiojs/converter.js';
 import { inspectSource } from '../lib/source-probe.js';
+
+// Preserve native MP3 streams; transcode other supported containers in memory.
+async function asMp3(track) {
+  if (track.format === 'mp3') return track.bytes;
+  const result = await convertToMp3(track.bytes, {
+    bitrate: 192, sampleRate: 44100, channels: 2,
+    maxInputBytes: 30_000_000, maxOutputBytes: 30_000_000,
+    maxDurationSeconds: 20 * 60
+  });
+  return result.bytes;
+}
 
 async function downloadArtwork(url, allowedHosts, maxBytes) {
   try {
@@ -35,15 +47,15 @@ export default async function(message) {
   if (/^https:\/\/(?:www\.|on\.)?soundcloud\.com\//i.test(input)) {
     try {
       const track = await soundcloudTrack(input);
-      const cover = track.format === 'mp3' && track.artwork
+      const mp3 = await asMp3(track);
+      const cover = track.artwork
         ? await downloadArtwork(track.artwork, ['sndcdn.com'], 2 * 1024 * 1024) : null;
-      const isM4a = track.format === 'm4a';
-      const bytes = isM4a ? track.bytes : editMp3(track.bytes, {
+      const bytes = editMp3(mp3, {
         title: track.title, artist: track.artist, artwork: cover?.bytes, mime: cover?.mime
       });
       await api.sendAudio({
         chat_id,
-        audio: new InputFile(bytes, isM4a ? 'track.m4a' : 'track.mp3', { type: isM4a ? 'audio/mp4' : 'audio/mpeg' }),
+        audio: new InputFile(bytes, 'track.mp3', { type: 'audio/mpeg' }),
         title: track.title.slice(0,64), performer: track.artist.slice(0,64)
       });
     } catch (e) {
@@ -56,9 +68,10 @@ export default async function(message) {
     try {
       const track = await youtubeTrack(input);
       const cover = await downloadArtwork('https://i.ytimg.com/vi/' + track.id + '/hqdefault.jpg', ['i.ytimg.com'], 200 * 1024);
+      const bytes = editMp3(await asMp3(track), { title: track.title, artist: track.artist, artwork: cover?.bytes, mime: cover?.mime });
       const params = {
         chat_id,
-        audio: new InputFile(track.bytes, 'track.m4a', { type: 'audio/mp4' }),
+        audio: new InputFile(bytes, 'track.mp3', { type: 'audio/mpeg' }),
         title: track.title.slice(0,64), performer: track.artist.slice(0,64)
       };
       if (cover?.mime === 'image/jpeg') params.thumbnail = new InputFile(cover.bytes, 'cover.jpg', { type: 'image/jpeg' });
