@@ -14,12 +14,12 @@ The build copies `src/pure-converter.js` to `../tgcloud/lib/audiojs/converter.js
 
 ## API
 
-The deployed ESM module exports `convertToMp3` and `audioJsCapabilities`. See the converter source for the current options and limitations. The old `src/index.js` is a legacy AudioJS implementation, not the current pure JavaScript entry point.
+The deployed ESM module exports `convertToMp3` and `audioJsCapabilities`. See the converter source for the current options and limitations. The standalone source is `src/pure-converter.js`.
 
 ## Testing
 
-Test with actual AAC-LC files and verify the resulting audio before deploying. Pure JavaScript does not guarantee compatibility with Telegram's runtime, memory or execution limits. The legacy AudioJS tests and lite/full build instructions do not apply to the pure bundle.
+Test with actual AAC-LC files and verify the resulting audio before deploying. Pure JavaScript does not guarantee compatibility with Telegram's runtime, memory or execution limits. `npm test` checks the exported API and capability flags; it does not verify audio quality.
 
 ## Licensing
 
-The bundle includes third-party codec code. Review LICENSES.md and upstream licenses before redistribution. The older package-pure.json and package-lite.json describe historical build dependencies.
+The bundle includes third-party codec code. Review LICENSES.md and upstream licenses before redistribution. The legacy WASM and Lite build pipelines have been removed.
