@@ -1,19 +1,12 @@
 {
-  "name": "tgcloud-audiojs-converter",
+  "name": "tgcloud-pure-audio-converter",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
-  "description": "Standalone AudioJS decode-to-MP3 conversion module for Telegram Serverless integration",
+  "version": "0.2.0",
+  "description": "Experimental standalone pure JavaScript M4A AAC-LC to MP3 converter",
   "scripts": {
     "build": "node ./scripts/build.mjs",
     "test": "node --test"
-  },
-  "dependencies": {
-    "@audio/decode": "4.4.0",
-    "@audio/encode": "1.13.0"
-  },
-  "devDependencies": {
-    "esbuild": "0.28.0"
   },
   "engines": {
     "node": ">=20"
