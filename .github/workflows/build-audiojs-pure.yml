@@ -1,0 +1,27 @@
+name: Build pure JS audio converter
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and test
+        working-directory: music-downloader/audio-converter
+        run: |
+          cp package-pure.json package.json
+          npm install --no-audit --no-fund --ignore-scripts
+          node scripts/build-pure.cjs
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=2" -ac 2 -c:a aac -b:a 160k "$RUNNER_TEMP/test.m4a"
+          M4A_TEST_FILE="$RUNNER_TEMP/test.m4a" node --test test/pure.test.mjs
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: audiojs-pure-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          gh release create "$TAG" music-downloader/tgcloud/lib/audiojs-pure/converter.js music-downloader/tgcloud/lib/audiojs-pure/BUILD-INFO.txt --title "$TAG" --notes "Experimental pure JS AAC-LC to MP3. Verify on Telegram before use."
