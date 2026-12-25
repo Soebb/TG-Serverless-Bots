@@ -20,6 +20,11 @@ jobs:
           npm run build
           node --input-type=module -e "import('./../tgcloud/lib/audiojs-lite/converter.js').then(m=>console.log(m.audioJsCapabilities))"
           wc -c ../tgcloud/lib/audiojs-lite/converter.js
+      - name: Test real AAC in MP4 and bundled converter
+        working-directory: music-downloader/audio-converter
+        run: |
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=2" -ac 2 -c:a aac -b:a 160k -movflags +faststart "$RUNNER_TEMP/test.m4a"
+          M4A_TEST_FILE="$RUNNER_TEMP/test.m4a" node --test test/m4a.test.js
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
