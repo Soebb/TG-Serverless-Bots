@@ -1,0 +1,27 @@
+name: Build AudioJS Lite converter
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install, test and build
+        working-directory: music-downloader/audio-converter
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+          node --input-type=module -e "import('./../tgcloud/lib/audiojs-lite/converter.js').then(m=>console.log(m.audioJsCapabilities))"
+          wc -c ../tgcloud/lib/audiojs-lite/converter.js
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: audiojs-lite-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          gh release create "$TAG" music-downloader/tgcloud/lib/audiojs-lite/converter.js music-downloader/tgcloud/lib/audiojs-lite/BUILD-INFO.txt --title "$TAG" --notes "Lite converter: AAC/M4A and WAV to MP3. WebAssembly required."
