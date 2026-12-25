@@ -64,3 +64,11 @@ AudioJS is modular and the licenses of individual codec packages differ. The umb
 
 - https://github.com/audiojs/decode
 - https://github.com/audiojs/encode
+
+## Lite build (experimental)
+
+Run **Build AudioJS converter** manually with `lite=true` (default). The release contains `converter.js` and `BUILD-INFO.txt`; the original full build remains available with `lite=false`. Lite is built separately under `tgcloud/lib/audiojs-lite/` and does not replace the full converter. Copy the release converter to the emulator's existing converter location only after testing.
+
+Lite accepts AAC/ADTS, M4A (AAC/ALAC) and WAV; it does not support WebM/Opus or arbitrary video containers. MP3 input should be passed through by the caller, not sent to Lite. WebAssembly remains required. This is whole-file conversion, not streaming; size and duration guards do not guarantee low peak memory. The build uses direct codec packages and a guarded WASM loader patch; inspect the workflow result and test actual audio on Telegram before deployment. No claim of Telegram runtime compatibility is made by the Node tests.
+
+Local build: copy `package-lite.json` to `package.json` in a temporary working copy, then `npm install && npm test && npm run build`. The build outputs to `music-downloader/tgcloud/lib/audiojs-lite/`. Codec licenses still apply.
