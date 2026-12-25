@@ -23,6 +23,10 @@ jobs:
           npm install --no-audit --no-fund
           npm test
           npm run build
+      - name: Test offline lite bundle
+        if: inputs.lite
+        working-directory: music-downloader/audio-converter
+        run: TEST_LITE_BUNDLE=1 npm test
       - name: Publish lite converter
         if: inputs.lite
         env:
