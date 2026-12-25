@@ -1,5 +1,7 @@
 // Pure JavaScript AAC-LC decoder + MP3 encoder. Experimental.
 const AV = require('av');
+// AAC.js legacy modules expect the Aurora namespace globally.
+global.AV = AV;
 require('aac');
 const lame = require('lamejs');
 const { demuxAac } = require('./pure-demux.cjs');
