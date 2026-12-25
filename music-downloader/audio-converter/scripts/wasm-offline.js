@@ -21,7 +21,17 @@ export async function fetch(uri) {
   return { arrayBuffer: async () => bytes.buffer };
 }
 export const WebAssembly = {
-  ...nativeWasm,
+  Module: nativeWasm.Module,
+  Instance: nativeWasm.Instance,
+  compile: nativeWasm.compile.bind(nativeWasm),
+  validate: nativeWasm.validate.bind(nativeWasm),
+  compileStreaming: nativeWasm.compileStreaming?.bind(nativeWasm),
+  Memory: nativeWasm.Memory,
+  Table: nativeWasm.Table,
+  Global: nativeWasm.Global,
+  RuntimeError: nativeWasm.RuntimeError,
+  LinkError: nativeWasm.LinkError,
+  CompileError: nativeWasm.CompileError,
   instantiate: nativeWasm.instantiate.bind(nativeWasm),
   async instantiateStreaming(response, imports) {
     const res = await response;
