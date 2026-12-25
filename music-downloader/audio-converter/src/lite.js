@@ -1,3 +1,4 @@
+import { decodeM4aFallback } from './m4a-fallback.js';
 import decodeAac from '@audio/decode-aac';
 import decodeWav from '@audio/decode-wav';
 import mp3 from '@audio/encode-mp3';
@@ -7,7 +8,14 @@ import mp3 from '@audio/encode-mp3';
 async function decode(bytes) {
   const ascii = (i, n) => String.fromCharCode(...bytes.subarray(i, i + n));
   if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WAVE') return decodeWav(bytes);
-  if (ascii(4, 4) === 'ftyp' || (bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0)) return decodeAac(bytes);
+  if (ascii(4, 4) === 'ftyp') {
+    try { return await decodeAac(bytes); }
+    catch (error) {
+      if (!String(error?.message || error).includes('No AAC/ALAC audio track')) throw error;
+      return decodeM4aFallback(bytes);
+    }
+  }
+  if (bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0) return decodeAac(bytes);
   throw new Error('Unsupported lite input: expected M4A/AAC or WAV');
 }
 
