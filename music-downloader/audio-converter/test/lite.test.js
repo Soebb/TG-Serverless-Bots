@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { convertToMp3, audioJsCapabilities } from '../src/lite.js';
+// Test the generated bundle with network access disabled when requested.
+if (process.env.TEST_LITE_BUNDLE) globalThis.fetch = () => { throw new Error('Unexpected fetch'); };
+const { convertToMp3, audioJsCapabilities } = await import(
+  process.env.TEST_LITE_BUNDLE ? '../..//tgcloud/lib/audiojs-lite/converter.js' : '../src/lite.js'
+);
 
 function makeWav(seconds = 0.12, sampleRate = 44100) {
   const frames = Math.floor(seconds * sampleRate);
