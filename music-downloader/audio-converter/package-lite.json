@@ -1,0 +1,21 @@
+{
+  "name": "tgcloud-audiojs-lite",
+  "private": true,
+  "type": "module",
+  "version": "0.2.0",
+  "scripts": {
+    "build": "node ./scripts/build-lite.mjs",
+    "test": "node --test ./test/lite.test.js"
+  },
+  "dependencies": {
+    "@audio/decode-aac": "1.6.0",
+    "@audio/decode-wav": "*",
+    "@audio/encode-mp3": "2.0.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
