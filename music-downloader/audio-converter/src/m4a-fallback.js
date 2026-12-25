@@ -29,7 +29,7 @@ export function demuxAac(bytes) {
     const stbl = child(child(mdia, 'minf'), 'stbl');
     const stsd = child(stbl, 'stsd'), stsz = child(stbl, 'stsz');
     const stsc = child(stbl, 'stsc'), stco = child(stbl, 'stco') || child(stbl, 'co64');
-    if (!stsd || !stsz || !stsc || !stco) continue;
+    if (!stsd) continue;
     const entries = boxes(stsd.start + 8, stsd.end);
     const entry = entries.find(x => x.type === 'mp4a');
     if (!entry || entry.start + 28 > entry.end) continue;
@@ -63,6 +63,55 @@ export function demuxAac(bytes) {
     p = config.start + 13; let asc;
     while (p < config.end) { const d = descriptor(p, config.end); if (d.tag === 5) { asc = bytes.subarray(d.start, d.end); break; } p = d.end; }
     if (!asc?.length) continue;
+    const moofs = boxes(0, bytes.length).filter(x => x.type === 'moof');
+    if (moofs.length && (!stsz || stsz.start + 12 > stsz.end || !u32(stsz.start + 8))) {
+      const tkhd = child(trak, 'tkhd');
+      if (!tkhd) throw Error('MP4 track header missing');
+      const trackId = u32(tkhd.start + (bytes[tkhd.start] === 1 ? 20 : 12));
+      const mvex = child(moov, 'mvex');
+      const trex = mvex && boxes(mvex.start, mvex.end).find(b => b.type === 'trex' && u32(b.start + 4) === trackId);
+      const defaultSize = trex ? u32(trex.start + 16) : 0;
+      const frames = [];
+      for (const moof of moofs) {
+        let previousEnd = moof.start - 8;
+        for (const traf of boxes(moof.start, moof.end).filter(b => b.type === 'traf')) {
+          const tfhd = child(traf, 'tfhd');
+          if (!tfhd || tfhd.start + 8 > tfhd.end) throw Error('Invalid fragment header');
+          const flags = u32(tfhd.start) & 0xffffff, id = u32(tfhd.start + 4);
+          let p = tfhd.start + 8, base = flags & 0x020000 ? moof.start - 8 : previousEnd;
+          if (flags & 1) { base = u32(p) * 4294967296 + u32(p + 4); p += 8; }
+          if (flags & 2) p += 4;
+          if (flags & 8) p += 4;
+          let sizeDefault = id === trackId ? defaultSize : 0;
+          if (flags & 16) { sizeDefault = u32(p); p += 4; }
+          if (flags & 32) p += 4;
+          if (p > tfhd.end) throw Error('Invalid fragment header bounds');
+          let end = base;
+          for (const trun of boxes(traf.start, traf.end).filter(b => b.type === 'trun')) {
+            if (trun.start + 8 > trun.end) throw Error('Invalid fragment run');
+            const f = u32(trun.start) & 0xffffff, n = u32(trun.start + 4);
+            let q = trun.start + 8;
+            if (f & 1) { end = base + v.getInt32(q); q += 4; }
+            if (f & 4) q += 4;
+            if (n > bytes.length) throw Error('Invalid fragment sample count');
+            for (let i = 0; i < n; i++) {
+              if (f & 0x100) q += 4;
+              let size = sizeDefault;
+              if (f & 0x200) { if (q + 4 > trun.end) throw Error('Truncated fragment sample'); size = u32(q); q += 4; }
+              if (f & 0x400) q += 4;
+              if (f & 0x800) q += 4;
+              if (q > trun.end || !size || !Number.isSafeInteger(end) || end < 0 || end + size > bytes.length) throw Error('Invalid fragment sample bounds');
+              if (id === trackId) frames.push(bytes.subarray(end, end + size));
+              end += size;
+            }
+          }
+          previousEnd = end;
+        }
+      }
+      if (!frames.length) throw Error('No AAC samples in MP4 fragments');
+      return { asc, frames };
+    }
+    if (!stsz || !stsc || !stco) throw Error('MP4 sample tables missing');
     if (stsz.start + 12 > stsz.end || stsc.start + 8 > stsc.end || stco.start + 8 > stco.end) throw Error('Invalid MP4 sample tables');
     const fixed = u32(stsz.start + 4), count = u32(stsz.start + 8);
     const chunks = u32(stco.start + 4), runs = u32(stsc.start + 4);
