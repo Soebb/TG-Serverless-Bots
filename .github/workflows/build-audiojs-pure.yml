@@ -13,6 +13,11 @@ jobs:
           node-version: 22
       - name: Install test fixture encoder
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Fetch pinned LAME browser bundle
+        working-directory: music-downloader/audio-converter
+        run: |
+          mkdir -p vendor
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/zhuker/lamejs/582bbba6a12f981b984d8fb9e1874499fed85675/lame.min.js -o vendor/lame.min.js
       - name: Build and test
         working-directory: music-downloader/audio-converter
         run: |
