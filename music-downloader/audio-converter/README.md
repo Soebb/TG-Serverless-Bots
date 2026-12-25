@@ -1,25 +1,25 @@
-# Standalone pure JavaScript → MP3 converter
+# Pure JavaScript AAC-LC to MP3 converter
 
-The current converter is experimental and accepts M4A/AAC-LC input. It outputs MP3 without WebAssembly or FFmpeg at runtime. It is not imported by the bot handlers by default.
+Experimental M4A/AAC-LC to MP3 converter, without WebAssembly or FFmpeg at runtime.
 
 ## Build
-
-From this directory run:
-
+From this directory (Node.js 22):
 ```sh
+npm install
 npm run build
+npm test
 ```
+The build downloads the pinned LAME browser bundle and uses Browserify to bundle the AAC decoder, demuxer and MP3 encoder into `../tgcloud/lib/audiojs/converter.js`. Internet access is required at build time only.
 
-The build copies `src/pure-converter.js` to `../tgcloud/lib/audiojs/converter.js` and writes BUILD-INFO.txt. The checked-in source is a standalone bundle; this step does not compile or regenerate its codecs. No npm dependencies are required for this copy step. Do not use the legacy AudioJS/WASM build to replace the pure converter.
+- `src/pure-entry.cjs`: conversion pipeline
+- `src/pure-demux.cjs`: MP4/M4A demuxer
+- `scripts/build.mjs`: build and bundle script
+- `src/lame-bundle.cjs`: generated during build, not a source file
+
+Run the **Build pure JS audio converter** workflow manually to publish a release.
 
 ## API
-
-The deployed ESM module exports `convertToMp3` and `audioJsCapabilities`. See the converter source for the current options and limitations. The standalone source is `src/pure-converter.js`.
-
-## Testing
-
-Test with actual AAC-LC files and verify the resulting audio before deploying. Pure JavaScript does not guarantee compatibility with Telegram's runtime, memory or execution limits. `npm test` checks the exported API and capability flags; it does not verify audio quality.
+Exports `convertToMp3` and `audioJsCapabilities`. The bot does not import this module by default. AAC-LC mono/stereo only; experimental. Test with real audio before deployment. API smoke tests do not verify audio quality or Telegram runtime compatibility.
 
 ## Licensing
-
-The bundle includes third-party codec code. Review LICENSES.md and upstream licenses before redistribution. The legacy WASM and Lite build pipelines have been removed.
+See LICENSES.md and upstream licenses before redistribution.
