@@ -14,6 +14,7 @@ jobs:
       - name: Build and test standalone converter
         working-directory: music-downloader/audio-converter
         run: |
+          npm install --no-audit --no-fund
           npm run build
           npm test
       - name: Publish release
