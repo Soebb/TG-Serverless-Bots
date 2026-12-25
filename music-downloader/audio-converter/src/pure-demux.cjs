@@ -58,7 +58,7 @@ function demuxAac(bytes) {
     if (![0x40, 0x66, 0x67, 0x68].includes(objectType)) continue;
     p = config.start + 13; let asc;
     while (p < config.end) { const d = descriptor(p, config.end); if (d.tag === 5) { asc = bytes.subarray(d.start, d.end); break; } p = d.end; }
-    if (!asc?.length) continue;
+    if (!asc || !asc.length) continue;
     const moofs = boxes(0, bytes.length).filter(x => x.type === 'moof');
     if (moofs.length && (!stsz || stsz.start + 12 > stsz.end || !u32(stsz.start + 8))) {
       const tkhd = child(trak, 'tkhd');
