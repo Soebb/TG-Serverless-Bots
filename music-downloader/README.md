@@ -32,3 +32,7 @@ Use only content you have permission to download.
 ## Deploy
 
 Enable Serverless in BotFather. From this directory use the Telegram tgcloud CLI to log in and push the `tgcloud` folder. Keep the CLI access token private. See https://core.telegram.org/bots/serverless/ .
+
+## Experimental pure JavaScript converter
+
+Run **Build pure JS audio converter** in Actions. It builds and tests an AAC-LC (M4A) to MP3 converter using AAC.js/Aurora and lamejs, without WASM or FFmpeg at runtime. FFmpeg is used only on the GitHub runner to generate a test fixture. The workflow publishes a Release only after the test passes. Download converter.js from that release for manual integration. This is experimental; Telegram runtime compatibility and real input files are not yet verified. HE-AAC, WAV and raw ADTS are not supported by this experiment. See upstream licenses (AAC.js LGPL, Aurora MIT, lamejs LGPL).
