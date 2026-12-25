@@ -11,24 +11,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install test fixture encoder
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Fetch pinned LAME browser bundle
+      - name: Build and test standalone converter
         working-directory: music-downloader/audio-converter
         run: |
-          mkdir -p vendor
-          curl --fail --location --retry 3 https://raw.githubusercontent.com/zhuker/lamejs/582bbba6a12f981b984d8fb9e1874499fed85675/lame.min.js -o vendor/lame.min.js
-      - name: Build and test
-        working-directory: music-downloader/audio-converter
-        run: |
-          cp package-pure.json package.json
-          npm install --no-audit --no-fund --ignore-scripts
-          node scripts/build-pure.cjs
-          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=2" -ac 2 -c:a aac -b:a 160k "$RUNNER_TEMP/test.m4a"
-          M4A_TEST_FILE="$RUNNER_TEMP/test.m4a" node --test test/pure.test.mjs
+          npm run build
+          npm test
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: audiojs-pure-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          gh release create "$TAG" music-downloader/tgcloud/lib/audiojs-pure/converter.js music-downloader/tgcloud/lib/audiojs-pure/BUILD-INFO.txt --title "$TAG" --notes "Experimental pure JS AAC-LC to MP3. Verify on Telegram before use."
+          gh release create "$TAG" music-downloader/tgcloud/lib/audiojs/converter.js music-downloader/tgcloud/lib/audiojs/BUILD-INFO.txt --title "$TAG" --notes "Experimental pure JS AAC-LC to MP3; no WASM or FFmpeg required."
