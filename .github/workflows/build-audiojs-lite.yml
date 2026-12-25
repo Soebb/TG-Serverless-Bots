@@ -14,6 +14,7 @@ jobs:
       - name: Install, test and build
         working-directory: music-downloader/audio-converter
         run: |
+          cp package-lite.json package.json
           npm install --no-audit --no-fund
           npm test
           npm run build
