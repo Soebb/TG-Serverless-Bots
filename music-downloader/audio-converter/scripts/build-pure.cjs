@@ -5,8 +5,7 @@ const out = path.resolve('../tgcloud/lib/audiojs-pure');
 fs.mkdirSync(out, {recursive:true});
 // The npm CommonJS sources omit internal LAME imports. Its browser bundle
 // contains the complete encoder; expose it to Browserify as a CommonJS module.
-const lameDir = path.dirname(require.resolve('lamejs'));
-fs.writeFileSync(path.join(lameDir, 'browserify.cjs'),
+fs.writeFileSync(path.resolve('src/lame-bundle.js'),
   fs.readFileSync(path.resolve('vendor/lame.min.js'), 'utf8') + '\nmodule.exports = lamejs;\n');
 browserify('./src/pure-entry.cjs', {standalone:'PureAudio'}).bundle((err, buf) => {
   if (err) throw err;
