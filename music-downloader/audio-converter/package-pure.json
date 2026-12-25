@@ -1,0 +1,12 @@
+{
+  "name": "tgcloud-pure-audio",
+  "private": true,
+  "dependencies": {
+    "av": "0.4.9",
+    "aac": "0.1.3",
+    "lamejs": "1.2.1"
+  },
+  "devDependencies": {
+    "browserify": "^17.0.1"
+  }
+}
