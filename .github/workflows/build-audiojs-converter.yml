@@ -1,6 +1,11 @@
 name: Build AudioJS converter
 on:
   workflow_dispatch:
+    inputs:
+      lite:
+        description: Build lite converter (AAC/M4A and WAV)
+        type: boolean
+        default: true
 permissions:
   contents: write
 jobs:
@@ -14,10 +19,19 @@ jobs:
       - name: Install and test
         working-directory: music-downloader/audio-converter
         run: |
+          if [ "${{ inputs.lite }}" = "true" ]; then cp package-lite.json package.json; fi
           npm install --no-audit --no-fund
           npm test
           npm run build
+      - name: Publish lite converter
+        if: inputs.lite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: audiojs-lite-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          gh release create "$TAG" music-downloader/tgcloud/lib/audiojs-lite/converter.js music-downloader/tgcloud/lib/audiojs-lite/BUILD-INFO.txt --title "$TAG" --notes "Lite converter: AAC/M4A and WAV to MP3; WebAssembly required."
       - name: Publish converter
+        if: ${{ !inputs.lite }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: audiojs-converter-${{ github.run_id }}-${{ github.run_attempt }}
