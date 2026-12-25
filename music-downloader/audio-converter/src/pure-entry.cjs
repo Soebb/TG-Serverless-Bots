@@ -6,7 +6,7 @@ const { demuxAac } = require('./pure-demux.cjs');
 
 function decodeFrames(asc, frames) {
   const events = {};
-  const demux = { on(name, fn) { (events[name] ||= []).push(fn); } };
+  const demux = { on(name, fn) { (events[name] || (events[name] = [])).push(fn); } };
   const emit = (name, value) => (events[name] || []).forEach(fn => fn(value));
   const Decoder = AV.Decoder.find('mp4a');
   if (!Decoder) throw Error('AAC decoder not registered');
