@@ -7,7 +7,7 @@ fs.mkdirSync(out, {recursive:true});
 // contains the complete encoder; expose it to Browserify as a CommonJS module.
 const lameDir = path.dirname(require.resolve('lamejs'));
 fs.writeFileSync(path.join(lameDir, 'browserify.cjs'),
-  fs.readFileSync(path.join(lameDir, 'lame.min.js'), 'utf8') + '\\nmodule.exports = lamejs;\\n');
+  fs.readFileSync(path.join(lameDir, 'lame.min.js'), 'utf8') + '\nmodule.exports = lamejs;\n');
 browserify('./src/pure-entry.cjs', {standalone:'PureAudio'}).bundle((err, buf) => {
   if (err) throw err;
   const source = 'const module = {exports:{}}; const exports = module.exports;\n' + buf.toString() + '\nexport const convertToMp3 = module.exports.convertToMp3;\nexport const audioJsCapabilities = module.exports.audioJsCapabilities;\n';
