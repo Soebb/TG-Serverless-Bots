@@ -3,7 +3,7 @@ const AV = require('av');
 // AAC.js legacy modules expect the Aurora namespace globally.
 global.AV = AV;
 require('aac');
-const lame = require('./lame-bundle.js');
+const lame = require('./lame-bundle.cjs');
 const { demuxAac } = require('./pure-demux.cjs');
 
 function decodeFrames(asc, frames) {
